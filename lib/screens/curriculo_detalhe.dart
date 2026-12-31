@@ -10,7 +10,8 @@ class CurriculoDetalhePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cv = c.cvUrl;
-    final cookie = Api.phpsessid.isNotEmpty ? 'PHPSESSID=${Api.phpsessid}' : null;
+    final cookie =
+        Api.phpsessid.isNotEmpty ? 'PHPSESSID=${Api.phpsessid}' : null;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Currículo'),
@@ -39,30 +40,46 @@ class CurriculoDetalhePage extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           Card(
-            color: Theme.of(context).primaryColor,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            color: Theme.of(context).colorScheme.surface,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(c.nome,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18)),
+                  Text(
+                    c.nome,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   if (c.vaga.isNotEmpty)
-                    Text(c.vaga,
-                        style:
-                            const TextStyle(color: Colors.white, fontSize: 14)),
+                    Text(
+                      c.vaga,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 14,
+                      ),
+                    ),
                   if (c.cargo.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('Cargo: ${c.cargo}',
-                          style: const TextStyle(
-                              color: Colors.white70, fontSize: 13)),
+                      child: Text(
+                        'Cargo: ${c.cargo}',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -89,7 +106,8 @@ class CurriculoDetalhePage extends StatelessWidget {
                   _linha(context, 'E-mail', c.email),
                   _linha(context, 'Enviado em', c.data),
                   _linha(context, 'Lido', c.lido ? 'Sim' : 'Não'),
-                  _linha(context, 'E-mail enviado', c.emailEnviado ? 'Sim' : 'Não'),
+                  _linha(context, 'E-mail enviado',
+                      c.emailEnviado ? 'Sim' : 'Não'),
                 ],
               ),
             ),
@@ -100,8 +118,8 @@ class CurriculoDetalhePage extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 8),
             Card(
-              shape:
-                  RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Text(c.observacao),
@@ -114,8 +132,8 @@ class CurriculoDetalhePage extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 8),
             Card(
-              shape:
-                  RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Text(c.avaliacao),

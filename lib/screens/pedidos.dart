@@ -104,32 +104,54 @@ class _PedidosScreenState extends State<PedidosScreen> {
         ],
       ),
       drawer: Drawer(
-        backgroundColor: Theme.of(context).primaryColor,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.only(top: 20),
+            padding: const EdgeInsets.fromLTRB(12, 20, 12, 20),
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Text(
+                  'Filtros',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
               for (final f in _filtros)
-                ListTile(
-                  leading: Icon(f[2] as IconData, color: Colors.white),
-                  title: Text(
-                    f[1] as String,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
+                    leading: Icon(
+                      f[2] as IconData,
+                      color: _filtroStatus == f[0]
+                          ? Theme.of(context).primaryColor
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    title: Text(
+                      f[1] as String,
+                      style: TextStyle(
+                        color: _filtroStatus == f[0]
+                            ? Theme.of(context).primaryColor
+                            : Theme.of(context).colorScheme.onSurface,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    selected: _filtroStatus == f[0],
+                    selectedTileColor:
+                        Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                    onTap: () {
+                      setState(
+                        () => _filtroStatus =
+                            _filtroStatus == f[0] ? null : f[0] as String,
+                      );
+                      Navigator.pop(context);
+                    },
                   ),
-                  selected: _filtroStatus == f[0],
-                  selectedTileColor: Colors.white.withOpacity(0.15),
-                  onTap: () {
-                    setState(
-                      () => _filtroStatus = _filtroStatus == f[0]
-                          ? null
-                          : f[0] as String,
-                    );
-                    Navigator.pop(context);
-                  },
                 ),
             ],
           ),
@@ -278,14 +300,18 @@ class _EmptyPedidos extends StatelessWidget {
         Text(
           'Nenhum pedido por aqui',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleLarge
+          style: Theme.of(context)
+              .textTheme
+              .titleLarge
               ?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
         Text(
           'Crie um novo pedido para começar o acompanhamento.',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium
+          style: Theme.of(context)
+              .textTheme
+              .bodyMedium
               ?.copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 20),
@@ -359,11 +385,18 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final c = widget.card;
-    final corBadge = Theme.of(context).primaryColor;
+    final accent = theme.primaryColor;
     return Card(
-      color: corBadge,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      color: scheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: scheme.outlineVariant.withValues(alpha: 0.7),
+        ),
+      ),
       margin: const EdgeInsets.symmetric(vertical: 6),
       elevation: 0,
       child: Padding(
@@ -377,26 +410,27 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
                 Expanded(
                   child: Text(
                     c.titulo,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                    style: TextStyle(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w700,
                       fontSize: 16,
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.calendar_today,
-                      color: Colors.white70,
+                      color: scheme.onSurfaceVariant,
                       size: 14,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       formatarData(c.dataExecutar, separador: '-') ?? c.status,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
                         fontSize: 13,
                       ),
                     ),
@@ -407,20 +441,20 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
             const SizedBox(height: 8),
             Text(
               c.tipo,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: scheme.onSurface,
                 fontSize: 14,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               c.subtipo ?? '',
-              style: const TextStyle(color: Colors.white70, fontSize: 13),
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
             ),
             if (_expanded) ...[
               const SizedBox(height: 12),
-              const Divider(color: Colors.white30),
+              Divider(color: scheme.outlineVariant),
               _detalhe('Título', c.titulo),
               _detalhe('Tipo', c.tipo),
               _detalhe('Subtipo', c.subtipo ?? ''),
@@ -438,10 +472,7 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
                       ),
                     ).then((_) => widget.onChanged());
                   },
-                  child: const Text(
-                    'Ver detalhe completo',
-                    style: TextStyle(color: Colors.white),
-                  ),
+                  child: const Text('Ver detalhe completo'),
                 ),
               ),
             ],
@@ -453,9 +484,9 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: () => _cancelar(context),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.block,
-                    color: Colors.white70,
+                    color: scheme.error,
                     size: 22,
                   ),
                   tooltip: 'Cancelar pedido',
@@ -466,13 +497,13 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
                   child: Container(
                     width: 36,
                     height: 36,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       _expanded ? Icons.remove : Icons.add,
-                      color: corBadge,
+                      color: accent,
                       size: 22,
                     ),
                   ),
@@ -487,17 +518,18 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
 
   Widget _detalhe(String rotulo, String valor) {
     if (valor.isEmpty) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: RichText(
         text: TextSpan(
-          style: const TextStyle(color: Colors.white, fontSize: 13),
+          style: TextStyle(color: scheme.onSurface, fontSize: 13),
           children: [
             TextSpan(
               text: '$rotulo: ',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Colors.white70,
+                color: scheme.onSurfaceVariant,
               ),
             ),
             TextSpan(text: valor),
@@ -675,9 +707,13 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
             children: [
               // 1. Card de destaque
               Card(
-                color: Theme.of(context).primaryColor,
+                color: Theme.of(context).colorScheme.surface,
+                elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -686,9 +722,9 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
                     children: [
                       Text(
                         d.solicitante,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontWeight: FontWeight.w700,
                           fontSize: 18,
                         ),
                       ),
@@ -697,8 +733,10 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
                             'Descrição: ${d.descricao}',
-                            style: const TextStyle(
-                              color: Colors.white70,
+                            style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                               fontSize: 13,
                             ),
                           ),
@@ -708,8 +746,8 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
                             'Para: ${d.contratante}',
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 14,
                             ),
                           ),
@@ -784,9 +822,8 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
+                    color:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Column(
@@ -803,9 +840,8 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 12,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .primary,
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -866,9 +902,9 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
                 onPressed: _busy
                     ? null
                     : () => _acao(
-                        () => PedidoRepo.confirmar(widget.id),
-                        'Confirmado',
-                      ),
+                          () => PedidoRepo.confirmar(widget.id),
+                          'Confirmado',
+                        ),
                 icon: const Icon(Icons.check),
                 label: const Text('Confirmar'),
               ),
@@ -886,7 +922,7 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
               onPressed: _busy
                   ? null
                   : () =>
-                        _acao(() => PedidoRepo.reabrir(widget.id), 'Reaberto'),
+                      _acao(() => PedidoRepo.reabrir(widget.id), 'Reaberto'),
               child: const Text('Reabrir'),
             ),
             const SizedBox(width: 4),
@@ -984,39 +1020,40 @@ class _PessoaCard extends StatelessWidget {
   const _PessoaCard({required this.p});
   @override
   Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 8),
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 2),
-            child: Icon(Icons.person_outline, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Nome: ${p.nome}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
+        margin: const EdgeInsets.only(bottom: 8),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Icon(Icons.person_outline, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Nome: ${p.nome}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('CPF: ${p.cpf}', style: const TextStyle(fontSize: 13)),
+                    const SizedBox(height: 2),
+                    Text('Cargo: ${p.cargo}',
+                        style: const TextStyle(fontSize: 13)),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text('CPF: ${p.cpf}', style: const TextStyle(fontSize: 13)),
-                const SizedBox(height: 2),
-                Text('Cargo: ${p.cargo}', style: const TextStyle(fontSize: 13)),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 }
 
 class NovoPedidoScreen extends StatefulWidget {
@@ -1217,9 +1254,8 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
             final grupos = <String, List<TipoPedido>>{};
             final ordemGrupos = <String>[];
             for (final t in tipos) {
-              final chave = t.grupo == null || t.grupo!.isEmpty
-                  ? 'Outros'
-                  : t.grupo!;
+              final chave =
+                  t.grupo == null || t.grupo!.isEmpty ? 'Outros' : t.grupo!;
               if (!grupos.containsKey(chave)) {
                 grupos[chave] = [];
                 ordemGrupos.add(chave);
@@ -1263,7 +1299,14 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         Card(
-          color: Theme.of(context).primaryColor.withValues(alpha: 0.15),
+          color: Theme.of(context).colorScheme.surface,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
@@ -1421,13 +1464,13 @@ class PessoaRow {
   final veiculoCtrl = TextEditingController();
   final placaCtrl = TextEditingController();
   List<String> get values => [
-    cpfCtrl.text,
-    rgCtrl.text,
-    nomeCtrl.text,
-    cargoCtrl.text,
-    veiculoCtrl.text,
-    placaCtrl.text,
-  ];
+        cpfCtrl.text,
+        rgCtrl.text,
+        nomeCtrl.text,
+        cargoCtrl.text,
+        veiculoCtrl.text,
+        placaCtrl.text,
+      ];
 }
 
 class _Campo extends StatelessWidget {
@@ -1445,20 +1488,20 @@ class _Campo extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: TextField(
-      controller: controller,
-      readOnly: readOnly,
-      minLines: minLines,
-      maxLines: minLines == 1 ? 1 : null,
-      onTap: onTap,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-        focusedBorder: OutlineInputBorder(
-          borderSide: BorderSide(color: Theme.of(context).primaryColor),
+        padding: const EdgeInsets.only(bottom: 10),
+        child: TextField(
+          controller: controller,
+          readOnly: readOnly,
+          minLines: minLines,
+          maxLines: minLines == 1 ? 1 : null,
+          onTap: onTap,
+          decoration: InputDecoration(
+            labelText: label,
+            border: const OutlineInputBorder(),
+            focusedBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: Theme.of(context).primaryColor),
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }

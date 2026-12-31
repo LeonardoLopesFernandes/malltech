@@ -22,9 +22,33 @@ class TemaApp extends ChangeNotifier {
 
   ThemeData get theme {
     final brightness = _escuro ? Brightness.dark : Brightness.light;
-    final scheme = ColorScheme.fromSeed(seedColor: cor, brightness: brightness);
-    final fundo = _escuro ? const Color(0xFF000000) : const Color(0xFFF5F6FA);
-    final campo = _escuro ? const Color(0xFF16181F) : const Color(0xFFF2F4F8);
+    final baseScheme = ColorScheme.fromSeed(
+      seedColor: cor,
+      brightness: brightness,
+    );
+    final scheme = _escuro
+        ? baseScheme.copyWith(
+            surface: const Color(0xFF0F1115),
+            surfaceContainerLowest: Colors.black,
+            surfaceContainerLow: const Color(0xFF0F1115),
+            surfaceContainer: const Color(0xFF15181E),
+            surfaceContainerHigh: const Color(0xFF1B1F26),
+            surfaceContainerHighest: const Color(0xFF222731),
+            surfaceTint: Colors.transparent,
+            outlineVariant: const Color(0xFF2A2D36),
+          )
+        : baseScheme.copyWith(
+            surface: Colors.white,
+            surfaceContainerLowest: Colors.white,
+            surfaceContainerLow: Colors.white,
+            surfaceContainer: const Color(0xFFF7F8FA),
+            surfaceContainerHigh: const Color(0xFFF1F3F6),
+            surfaceContainerHighest: const Color(0xFFECEFF3),
+            surfaceTint: Colors.transparent,
+            outlineVariant: const Color(0xFFE2E5EC),
+          );
+    final fundo = _escuro ? Colors.black : Colors.white;
+    final campo = _escuro ? const Color(0xFF14171D) : Colors.white;
     final borda = _escuro ? const Color(0xFF2A2D36) : const Color(0xFFE2E5EC);
 
     return ThemeData(
