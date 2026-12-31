@@ -18,6 +18,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final items = _modules(context);
     return PopScope(
       canPop: false,
       onPopInvoked: (didPop) async {
@@ -44,107 +47,178 @@ class HomeScreen extends StatelessWidget {
         }
       },
       child: Scaffold(
-      appBar: AppBar(
-        title: ValueListenableBuilder(
-          valueListenable: Session.usuario,
-          builder: (_, user, __) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _nomeExibicao(user?.nome ?? ''),
-                style: const TextStyle(
-                    fontSize: 17, fontWeight: FontWeight.bold),
-              ),
-              if ((user?.lojaNome ?? '').isNotEmpty)
+        appBar: AppBar(
+          title: ValueListenableBuilder(
+            valueListenable: Session.usuario,
+            builder: (_, user, __) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 Text(
-                  user!.lojaNome,
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurfaceVariant),
+                  _nomeExibicao(user?.nome ?? ''),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-            ],
+                if ((user?.lojaNome ?? '').isNotEmpty)
+                  Text(
+                    user!.lojaNome,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
           ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.logout),
+              tooltip: 'Sair',
+              onPressed: () => _logout(context),
+            ),
+          ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Sair',
-            onPressed: () => _logout(context),
+        body: GridView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          physics: const AlwaysScrollableScrollPhysics(),
+          cacheExtent: 500,
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 230,
+            mainAxisExtent: 166,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
           ),
-        ],
-      ),
-      body: GridView.count(
-        padding: const EdgeInsets.all(16),
-        crossAxisCount: 2,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        children: _modules(context),
-      ),
+          itemCount: items.length,
+          itemBuilder: (context, index) => _ModuleCard(module: items[index]),
+        ),
       ),
     );
   }
 
-  List<Widget> _modules(BuildContext context) {
-    final items = [
-      _Module('Boletos', '2ª via e pagamentos', Icons.receipt_long, () =>
-          Navigator.pushNamed(context, '/boletos')),
-      _Module('Comunicados', 'Avisos do shopping', Icons.campaign, () =>
-          Navigator.pushNamed(context, '/comunicados')),
-      _Module('Correspondência', 'Retirada e devolução', Icons.mail, () =>
-          Navigator.pushNamed(context, '/correspondencia')),
-      _Module('Arquivos', 'Arquivos e manuais', Icons.folder_open, () =>
-          Navigator.pushNamed(context, '/arquivos')),
-      _Module('Fale Conosco', 'Chamados e dúvidas', Icons.chat, () =>
-          Navigator.pushNamed(context, '/fale')),
-      _Module('Palestras e Cursos', 'Inscrições e eventos', Icons.school, () =>
-          Navigator.pushNamed(context, '/cursos')),
-      _Module('Pedidos', 'Acompanhar e executar', Icons.assignment, () =>
-          Navigator.pushNamed(context, '/pedidos')),
-      _Module('Trabalhe Conosco', 'Vagas e cadastros', Icons.work, () =>
-          Navigator.pushNamed(context, '/trabalhe')),
-      _Module('Configurações', 'Perfil e senha', Icons.settings, () =>
-          Navigator.pushNamed(context, '/configuracoes')),
-      _Module('Vitrine', 'Produtos da loja', Icons.store, () =>
-          Navigator.pushNamed(context, '/guia')),
+  List<_Module> _modules(BuildContext context) {
+    return [
+      _Module(
+        'Boletos',
+        '2ª via e pagamentos',
+        Icons.receipt_long,
+        () => Navigator.pushNamed(context, '/boletos'),
+      ),
+      _Module(
+        'Comunicados',
+        'Avisos do shopping',
+        Icons.campaign,
+        () => Navigator.pushNamed(context, '/comunicados'),
+      ),
+      _Module(
+        'Correspondência',
+        'Retirada e devolução',
+        Icons.mail,
+        () => Navigator.pushNamed(context, '/correspondencia'),
+      ),
+      _Module(
+        'Arquivos',
+        'Arquivos e manuais',
+        Icons.folder_open,
+        () => Navigator.pushNamed(context, '/arquivos'),
+      ),
+      _Module(
+        'Fale Conosco',
+        'Chamados e dúvidas',
+        Icons.chat,
+        () => Navigator.pushNamed(context, '/fale'),
+      ),
+      _Module(
+        'Palestras e Cursos',
+        'Inscrições e eventos',
+        Icons.school,
+        () => Navigator.pushNamed(context, '/cursos'),
+      ),
+      _Module(
+        'Pedidos',
+        'Acompanhar e executar',
+        Icons.assignment,
+        () => Navigator.pushNamed(context, '/pedidos'),
+      ),
+      _Module(
+        'Trabalhe Conosco',
+        'Vagas e cadastros',
+        Icons.work,
+        () => Navigator.pushNamed(context, '/trabalhe'),
+      ),
+      _Module(
+        'Configurações',
+        'Perfil e senha',
+        Icons.settings,
+        () => Navigator.pushNamed(context, '/configuracoes'),
+      ),
+      _Module(
+        'Vitrine',
+        'Produtos da loja',
+        Icons.store,
+        () => Navigator.pushNamed(context, '/guia'),
+      ),
     ];
-    return items
-        .map((m) => _card(m, context))
-        .toList();
   }
+}
 
-  Widget _card(_Module m, BuildContext context) {
-    return InkWell(
-      onTap: m.onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey.shade300),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(m.icon,
-                size: 40, color: Theme.of(context).primaryColor),
-            const SizedBox(height: 10),
-            Text(
-              m.label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              m.descricao,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-          ],
+class _ModuleCard extends StatelessWidget {
+  final _Module module;
+
+  const _ModuleCard({required this.module});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.55)),
+    );
+    return Material(
+      color: scheme.surface,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: module.onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: theme.primaryColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(module.icon, size: 25, color: theme.primaryColor),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                module.label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                module.descricao,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

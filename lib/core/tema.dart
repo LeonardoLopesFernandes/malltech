@@ -21,17 +21,118 @@ class TemaApp extends ChangeNotifier {
   Color get cor => (opcoes[_indice]['cor'] as Color);
 
   ThemeData get theme {
-    final base = _escuro ? ThemeData.dark() : ThemeData.light();
-    return base.copyWith(
-      primaryColor: cor,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: cor,
-        brightness: _escuro ? Brightness.dark : Brightness.light,
-      ),
+    final brightness = _escuro ? Brightness.dark : Brightness.light;
+    final scheme = ColorScheme.fromSeed(seedColor: cor, brightness: brightness);
+    final fundo = _escuro ? const Color(0xFF000000) : const Color(0xFFF5F6FA);
+    final campo = _escuro ? const Color(0xFF16181F) : const Color(0xFFF2F4F8);
+    final borda = _escuro ? const Color(0xFF2A2D36) : const Color(0xFFE2E5EC);
+
+    return ThemeData(
       useMaterial3: true,
-      // Modo escuro AMOLED: fundo preto puro.
-      scaffoldBackgroundColor:
-          _escuro ? const Color(0xFF000000) : base.scaffoldBackgroundColor,
+      brightness: brightness,
+      primaryColor: cor,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: fundo,
+      appBarTheme: AppBarTheme(
+        backgroundColor: fundo,
+        foregroundColor: scheme.onSurface,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: scheme.onSurface,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      dividerTheme: DividerThemeData(color: borda, thickness: 1, space: 1),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: campo,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 15,
+        ),
+        labelStyle: TextStyle(color: scheme.onSurfaceVariant),
+        hintStyle: TextStyle(
+          color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: borda),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: borda),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: cor, width: 1.6),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.error, width: 1.6),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: cor,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: cor,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: borda),
+        ),
+        labelStyle: TextStyle(
+          color: scheme.onSurface,
+          fontWeight: FontWeight.w500,
+        ),
+        selectedColor: cor.withValues(alpha: 0.16),
+        secondarySelectedColor: cor.withValues(alpha: 0.16),
+        checkmarkColor: cor,
+        backgroundColor: campo,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      listTileTheme: const ListTileThemeData(
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      ),
     );
   }
 

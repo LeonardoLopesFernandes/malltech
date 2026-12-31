@@ -74,11 +74,9 @@ class _PedidosScreenState extends State<PedidosScreen> {
         case 'aprovado':
           return status.contains('aprovado');
         case 'reprovado':
-          return status.contains('reprovado') ||
-              status.contains('recusado');
+          return status.contains('reprovado') || status.contains('recusado');
         case 'cancelado':
-          return status.contains('cancelado') ||
-              status.contains('cancelada');
+          return status.contains('cancelado') || status.contains('cancelada');
         default:
           return status.contains(chave);
       }
@@ -86,10 +84,7 @@ class _PedidosScreenState extends State<PedidosScreen> {
 
     return [
       for (final col in cols)
-        PedidoColuna(
-          col.nome,
-          col.cards.where(coincide).toList(),
-        ),
+        PedidoColuna(col.nome, col.cards.where(coincide).toList()),
     ];
   }
 
@@ -117,16 +112,22 @@ class _PedidosScreenState extends State<PedidosScreen> {
               for (final f in _filtros)
                 ListTile(
                   leading: Icon(f[2] as IconData, color: Colors.white),
-                  title: Text(f[1] as String,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500)),
+                  title: Text(
+                    f[1] as String,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                   selected: _filtroStatus == f[0],
                   selectedTileColor: Colors.white.withOpacity(0.15),
                   onTap: () {
-                    setState(() => _filtroStatus =
-                        _filtroStatus == f[0] ? null : f[0] as String);
+                    setState(
+                      () => _filtroStatus = _filtroStatus == f[0]
+                          ? null
+                          : f[0] as String,
+                    );
                     Navigator.pop(context);
                   },
                 ),
@@ -134,119 +135,166 @@ class _PedidosScreenState extends State<PedidosScreen> {
           ),
         ),
       ),
-      onDrawerChanged: (aberto) =>
-          setState(() => _menuAberto = aberto),
+      onDrawerChanged: (aberto) => setState(() => _menuAberto = aberto),
       floatingActionButton: FloatingActionButton(
         onPressed: _alternarMenu,
         backgroundColor: const Color(0xFF00A091),
         foregroundColor: Colors.white,
-        child: Icon(
-            _menuAberto ? Icons.chevron_left : Icons.chevron_right),
+        child: Icon(_menuAberto ? Icons.chevron_left : Icons.chevron_right),
       ),
-      floatingActionButtonLocation:
-          FloatingActionButtonLocation.startFloat,
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       body: FutureBuilder<List<PedidoColuna>>(
         future: _future,
         builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
+          if (!snap.hasData && snap.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
           if (snap.hasError) {
             return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Erro: ${snap.error}'),
-                  const SizedBox(height: 12),
-                  ElevatedButton(
-                    onPressed: _refresh,
-                    child: const Text('Tentar novamente'),
-                  ),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.cloud_off_rounded,
+                      size: 42,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(height: 12),
+                    Text('Erro: ${snap.error}', textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _refresh,
+                      child: const Text('Tentar novamente'),
+                    ),
+                  ],
+                ),
               ),
             );
           }
           final cols = _colunasFiltradas(snap.data ?? []);
-          final total =
-              cols.fold<int>(0, (s, c) => s + c.cards.length);
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 90),
-            children: [
-              // Label "Pedidos" já está no toolbar; aqui só mostra "Nenhum
-              // Pedido" quando a lista está vazia.
-              if (total == 0) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Nenhum Pedido',
-                      style: TextStyle(
-                        fontSize: 22,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
+          final total = cols.fold<int>(0, (s, c) => s + c.cards.length);
+
+          if (total == 0) {
+            return RefreshIndicator(
+              color: Theme.of(context).primaryColor,
+              onRefresh: _refresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(24, 48, 24, 96),
+                children: [_EmptyPedidos(onNovo: _novoPedido)],
+              ),
+            );
+          }
+
+          final entries = <Object>[];
+          for (final col in cols) {
+            if (col.cards.isEmpty) continue;
+            entries.add(col.nome);
+            entries.addAll(col.cards);
+          }
+
+          final scheme = Theme.of(context).colorScheme;
+          return RefreshIndicator(
+            color: Theme.of(context).primaryColor,
+            onRefresh: _refresh,
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              cacheExtent: 700,
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+              itemCount: entries.length,
+              itemBuilder: (context, index) {
+                final item = entries[index];
+                if (item is String) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 16, 6, 4),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 3,
+                          height: 16,
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).primaryColor,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          item,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Divider(
+                            color: scheme.outlineVariant.withValues(alpha: 0.5),
+                          ),
+                        ),
+                      ],
                     ),
-                    Icon(Icons.list_alt,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant),
-                  ],
-                ),
-                const SizedBox(height: 16),
-              ],
-              // Card "+ Pedido" só aparece quando não há pedidos.
-              if (total == 0)
-                GestureDetector(
-                  onTap: _novoPedido,
-                  child: Container(
-                    height: 130,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Center(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.add,
-                              size: 32,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant),
-                          const SizedBox(width: 8),
-                          Text('Pedido',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w600,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              )),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 12),
-              for (final col in cols)
-                if (col.cards.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8, bottom: 8),
-                    child: Text(
-                      col.nome,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                  ...col.cards.map((c) => _PedidoCardItem(
-                        card: c,
-                        onChanged: _refresh,
-                      )),
-                ],
-            ],
+                  );
+                }
+                return _PedidoCardItem(
+                  card: item as PedidoCard,
+                  onChanged: _refresh,
+                );
+              },
+            ),
           );
         },
       ),
+    );
+  }
+}
+
+class _EmptyPedidos extends StatelessWidget {
+  final VoidCallback onNovo;
+
+  const _EmptyPedidos({required this.onNovo});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 76,
+          height: 76,
+          decoration: BoxDecoration(
+            color: Theme.of(context).primaryColor.withValues(alpha: 0.12),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            Icons.assignment_outlined,
+            size: 38,
+            color: Theme.of(context).primaryColor,
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          'Nenhum pedido por aqui',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Crie um novo pedido para começar o acompanhamento.',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 20),
+        FilledButton.icon(
+          onPressed: onNovo,
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Novo pedido'),
+        ),
+      ],
     );
   }
 }
@@ -278,7 +326,10 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
           maxLines: 3,
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Voltar')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Voltar'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
@@ -312,9 +363,9 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
     final corBadge = Theme.of(context).primaryColor;
     return Card(
       color: corBadge,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      elevation: 0,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -335,12 +386,14 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
                 ),
                 Row(
                   children: [
-                    const Icon(Icons.calendar_today,
-                        color: Colors.white70, size: 14),
+                    const Icon(
+                      Icons.calendar_today,
+                      color: Colors.white70,
+                      size: 14,
+                    ),
                     const SizedBox(width: 4),
                     Text(
-                      formatarData(c.dataExecutar, separador: '-') ??
-                          c.status,
+                      formatarData(c.dataExecutar, separador: '-') ?? c.status,
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -385,8 +438,10 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
                       ),
                     ).then((_) => widget.onChanged());
                   },
-                  child: const Text('Ver detalhe completo',
-                      style: TextStyle(color: Colors.white)),
+                  child: const Text(
+                    'Ver detalhe completo',
+                    style: TextStyle(color: Colors.white),
+                  ),
                 ),
               ),
             ],
@@ -398,7 +453,11 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: () => _cancelar(context),
-                  icon: const Icon(Icons.block, color: Colors.white70, size: 22),
+                  icon: const Icon(
+                    Icons.block,
+                    color: Colors.white70,
+                    size: 22,
+                  ),
                   tooltip: 'Cancelar pedido',
                 ),
                 InkWell(
@@ -436,7 +495,10 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
           children: [
             TextSpan(
               text: '$rotulo: ',
-              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white70),
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.white70,
+              ),
             ),
             TextSpan(text: valor),
           ],
@@ -475,10 +537,13 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
     setState(() => _busy = true);
     try {
       await fn();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok)));
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok)));
       await _reload();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Falha: $e')));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Falha: $e')));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -499,10 +564,15 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
-            child: const Text('Cancelar')),
+            child: const Text('Cancelar'),
+          ),
           TextButton(
-            onPressed: () => Navigator.pop(c, ctrl.text.trim().isEmpty ? padrao : ctrl.text.trim()),
-            child: const Text('Confirmar')),
+            onPressed: () => Navigator.pop(
+              c,
+              ctrl.text.trim().isEmpty ? padrao : ctrl.text.trim(),
+            ),
+            child: const Text('Confirmar'),
+          ),
         ],
       ),
     );
@@ -512,7 +582,8 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
     final deps = await PedidoRepo.departamentos();
     if (!mounted) return;
     if (deps.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Nenhum departamento')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Nenhum departamento')));
       return;
     }
     final escolha = await showDialog<Departamento>(
@@ -524,21 +595,30 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
           child: ListView(
             shrinkWrap: true,
             children: deps
-                .map((d) => ListTile(
-                      title: Text(d.nome),
-                      onTap: () => Navigator.pop(c, d),
-                    ))
+                .map(
+                  (d) => ListTile(
+                    title: Text(d.nome),
+                    onTap: () => Navigator.pop(c, d),
+                  ),
+                )
                 .toList(),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Fechar')),
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Fechar'),
+          ),
         ],
       ),
     );
     if (escolha != null) {
       await _acao(
-        () => PedidoRepo.redirecionarDepartamento(widget.id, escolha.id, escolha.nome),
+        () => PedidoRepo.redirecionarDepartamento(
+          widget.id,
+          escolha.id,
+          escolha.nome,
+        ),
         'Pedido redirecionado',
       );
     }
@@ -553,7 +633,10 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
     );
     if (data == null) return;
     final fmt = _fmtData(data);
-    await _acao(() => PedidoRepo.executarData(widget.id, fmt), 'Execução agendada');
+    await _acao(
+      () => PedidoRepo.executarData(widget.id, fmt),
+      'Execução agendada',
+    );
   }
 
   @override
@@ -578,7 +661,10 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
                 children: [
                   Text('Erro: ${snap.error}'),
                   const SizedBox(height: 12),
-                  ElevatedButton(onPressed: _reload, child: const Text('Tentar novamente')),
+                  ElevatedButton(
+                    onPressed: _reload,
+                    child: const Text('Tentar novamente'),
+                  ),
                 ],
               ),
             );
@@ -590,25 +676,43 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
               // 1. Card de destaque
               Card(
                 color: Theme.of(context).primaryColor,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(d.solicitante,
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+                      Text(
+                        d.solicitante,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
+                      ),
                       if (d.descricao.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
-                          child: Text('Descrição: ${d.descricao}',
-                              style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                          child: Text(
+                            'Descrição: ${d.descricao}',
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 13,
+                            ),
+                          ),
                         ),
                       if (d.contratante.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: Text('Para: ${d.contratante}',
-                              style: const TextStyle(color: Colors.white, fontSize: 14)),
+                          child: Text(
+                            'Para: ${d.contratante}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                            ),
+                          ),
                         ),
                     ],
                   ),
@@ -617,10 +721,15 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
               const SizedBox(height: 16),
 
               // 2. Informações do pedido
-              const Text('Informações do Pedido', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const Text(
+                'Informações do Pedido',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
               const SizedBox(height: 8),
               Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(
@@ -641,43 +750,71 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
               const SizedBox(height: 16),
 
               // 3. Pessoas
-              const Text('Pessoas', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const Text(
+                'Pessoas',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
               const SizedBox(height: 8),
               if (d.pessoas.isEmpty)
-                Text('Nenhuma pessoa',
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))
+                Text(
+                  'Nenhuma pessoa',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                )
               else
                 ...d.pessoas.map((p) => _PessoaCard(p: p)),
 
               const SizedBox(height: 16),
 
               // 4. Mensagens
-              const Text('Mensagens', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const Text(
+                'Mensagens',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
               const SizedBox(height: 8),
               if (d.mensagens.isEmpty)
-                Text('Nenhuma mensagem',
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))
+                Text(
+                  'Nenhuma mensagem',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                )
               else
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: d.mensagens.map((m) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('${m.dataFormatada} - ${m.usuario}',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Theme.of(context).colorScheme.primary)),
-                          const SizedBox(height: 4),
-                          Text(m.mensagem),
-                        ],
-                      ),
-                    )).toList(),
+                    children: d.mensagens
+                        .map(
+                          (m) => Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${m.dataFormatada} - ${m.usuario}',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(m.mensagem),
+                              ],
+                            ),
+                          ),
+                        )
+                        .toList(),
                   ),
                 ),
               const SizedBox(height: 12),
@@ -686,7 +823,9 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
                   Expanded(
                     child: TextField(
                       controller: _msgCtrl,
-                      decoration: const InputDecoration(labelText: 'Nova mensagem'),
+                      decoration: const InputDecoration(
+                        labelText: 'Nova mensagem',
+                      ),
                       minLines: 1,
                       maxLines: 3,
                     ),
@@ -699,7 +838,10 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
                             final t = _msgCtrl.text.trim();
                             if (t.isEmpty) return;
                             _msgCtrl.clear();
-                            await _acao(() => PedidoRepo.enviarMensagem(widget.id, t), 'Mensagem enviada');
+                            await _acao(
+                              () => PedidoRepo.enviarMensagem(widget.id, t),
+                              'Mensagem enviada',
+                            );
                           },
                   ),
                 ],
@@ -723,7 +865,10 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
                 ),
                 onPressed: _busy
                     ? null
-                    : () => _acao(() => PedidoRepo.confirmar(widget.id), 'Confirmado'),
+                    : () => _acao(
+                        () => PedidoRepo.confirmar(widget.id),
+                        'Confirmado',
+                      ),
                 icon: const Icon(Icons.check),
                 label: const Text('Confirmar'),
               ),
@@ -731,13 +876,17 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
             const SizedBox(width: 8),
             OutlinedButton(
               style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 16,
+                ),
                 foregroundColor: Theme.of(context).colorScheme.onSurface,
                 side: BorderSide(color: Theme.of(context).colorScheme.outline),
               ),
               onPressed: _busy
                   ? null
-                  : () => _acao(() => PedidoRepo.reabrir(widget.id), 'Reaberto'),
+                  : () =>
+                        _acao(() => PedidoRepo.reabrir(widget.id), 'Reaberto'),
               child: const Text('Reabrir'),
             ),
             const SizedBox(width: 4),
@@ -745,16 +894,40 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
               icon: const Icon(Icons.more_vert),
               onSelected: (v) async {
                 if (v == 'aprovar') {
-                  final m = await _dialogoMensagem('Aprovar pedido', 'Aprovado');
-                  if (m != null) await _acao(() => PedidoRepo.aprovar(widget.id, m), 'Aprovado');
+                  final m = await _dialogoMensagem(
+                    'Aprovar pedido',
+                    'Aprovado',
+                  );
+                  if (m != null)
+                    await _acao(
+                      () => PedidoRepo.aprovar(widget.id, m),
+                      'Aprovado',
+                    );
                 } else if (v == 'reprovar') {
-                  final m = await _dialogoMensagem('Reprovar pedido', 'Reprovado');
-                  if (m != null) await _acao(() => PedidoRepo.reprovar(widget.id, m), 'Reprovado');
+                  final m = await _dialogoMensagem(
+                    'Reprovar pedido',
+                    'Reprovado',
+                  );
+                  if (m != null)
+                    await _acao(
+                      () => PedidoRepo.reprovar(widget.id, m),
+                      'Reprovado',
+                    );
                 } else if (v == 'cancelar') {
-                  final m = await _dialogoMensagem('Cancelar pedido', 'Cancelado');
-                  if (m != null) await _acao(() => PedidoRepo.cancelar(widget.id, m), 'Cancelado');
+                  final m = await _dialogoMensagem(
+                    'Cancelar pedido',
+                    'Cancelado',
+                  );
+                  if (m != null)
+                    await _acao(
+                      () => PedidoRepo.cancelar(widget.id, m),
+                      'Cancelado',
+                    );
                 } else if (v == 'executar') {
-                  await _acao(() => PedidoRepo.executar(widget.id), 'Executado');
+                  await _acao(
+                    () => PedidoRepo.executar(widget.id),
+                    'Executado',
+                  );
                 } else if (v == 'redirecionar') {
                   await _redirecionar();
                 }
@@ -764,7 +937,10 @@ class _PedidoDetalhePageState extends State<PedidoDetalhePage> {
                 PopupMenuItem(value: 'reprovar', child: Text('Reprovar')),
                 PopupMenuItem(value: 'cancelar', child: Text('Cancelar')),
                 PopupMenuItem(value: 'executar', child: Text('Executar')),
-                PopupMenuItem(value: 'redirecionar', child: Text('Redirecionar')),
+                PopupMenuItem(
+                  value: 'redirecionar',
+                  child: Text('Redirecionar'),
+                ),
               ],
             ),
           ],
@@ -789,10 +965,12 @@ class _Linha extends StatelessWidget {
           style: TextStyle(color: onSurface, fontSize: 13),
           children: [
             TextSpan(
-                text: '$rotulo: ',
-                style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.primary)),
+              text: '$rotulo: ',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
             TextSpan(text: valor),
           ],
         ),
@@ -806,34 +984,39 @@ class _PessoaCard extends StatelessWidget {
   const _PessoaCard({required this.p});
   @override
   Widget build(BuildContext context) => Card(
-        margin: const EdgeInsets.only(bottom: 8),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 2),
-                child: Icon(Icons.person_outline, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Nome: ${p.nome}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                    const SizedBox(height: 4),
-                    Text('CPF: ${p.cpf}', style: const TextStyle(fontSize: 13)),
-                    const SizedBox(height: 2),
-                    Text('Cargo: ${p.cargo}', style: const TextStyle(fontSize: 13)),
-                  ],
-                ),
-              ),
-            ],
+    margin: const EdgeInsets.only(bottom: 8),
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(Icons.person_outline, size: 20),
           ),
-        ),
-      );
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Nome: ${p.nome}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text('CPF: ${p.cpf}', style: const TextStyle(fontSize: 13)),
+                const SizedBox(height: 2),
+                Text('Cargo: ${p.cargo}', style: const TextStyle(fontSize: 13)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class NovoPedidoScreen extends StatefulWidget {
@@ -874,7 +1057,10 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
     _future = PedidoRepo.tipos();
   }
 
-  Future<void> _pickData(TextEditingController ctrl, [bool comHora = false]) async {
+  Future<void> _pickData(
+    TextEditingController ctrl, [
+    bool comHora = false,
+  ]) async {
     final d = await showDatePicker(
       context: context,
       initialDate: DateTime.now(),
@@ -965,19 +1151,22 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
 
     final erros = <String>[];
     if (_responsavel.text.trim().isEmpty) erros.add('Nome do solicitante');
-    if (_cpf.text.trim().replaceAll(RegExp(r'\D'), '').length != 11) erros.add('CPF');
-    if (_telefone.text.trim().replaceAll(RegExp(r'\D'), '').length < 10) erros.add('Telefone');
+    if (_cpf.text.trim().replaceAll(RegExp(r'\D'), '').length != 11)
+      erros.add('CPF');
+    if (_telefone.text.trim().replaceAll(RegExp(r'\D'), '').length < 10)
+      erros.add('Telefone');
     if (_descricao.text.trim().isEmpty) erros.add('Descrição');
-    if (!_pedidoAgora && _dataAgendar.text.trim().isEmpty) erros.add('Data do agendamento');
+    if (!_pedidoAgora && _dataAgendar.text.trim().isEmpty)
+      erros.add('Data do agendamento');
     if (_dataInicio.text.trim().isEmpty) erros.add('Data de Início');
     if (_dataTermino.text.trim().isEmpty) erros.add('Data de Término');
     if (_contratante.text.trim().isEmpty) erros.add('Contratante');
     if (_empresa.text.trim().isEmpty) erros.add('Empresa');
 
     if (erros.isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Preencha: ${erros.join(', ')}')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Preencha: ${erros.join(', ')}')));
       return;
     }
 
@@ -991,11 +1180,14 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
         pessoas: pessoas,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pedido enviado')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Pedido enviado')));
         Navigator.pop(context);
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Falha: $e')));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Falha: $e')));
     } finally {
       if (mounted) setState(() => _enviando = false);
     }
@@ -1016,7 +1208,9 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
           }
           final tipos = snap.data ?? [];
           if (tipos.isEmpty) {
-            return const Center(child: Text('Nenhum tipo de pedido disponível'));
+            return const Center(
+              child: Text('Nenhum tipo de pedido disponível'),
+            );
           }
           if (_tipo == null) {
             // Agrupa os tipos por tópico, preservando a ordem de aparição.
@@ -1075,18 +1269,23 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(_tipo!.nome,
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.onSurface)),
+                  child: Text(
+                    _tipo!.nome,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
                 ),
                 TextButton(
-                    onPressed: () => setState(() => _tipo = null),
-                    child: Text(
-                      'Trocar tipo',
-                      style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary),
-                    )),
+                  onPressed: () => setState(() => _tipo = null),
+                  child: Text(
+                    'Trocar tipo',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -1115,13 +1314,28 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
           ],
         ),
         if (!_pedidoAgora)
-          _Campo('Agendar pedido', _dataAgendar, readOnly: true, onTap: () => _pickData(_dataAgendar)),
+          _Campo(
+            'Agendar pedido',
+            _dataAgendar,
+            readOnly: true,
+            onTap: () => _pickData(_dataAgendar),
+          ),
         _Campo('Nome do solicitante *', _responsavel),
         _Campo('CPF do solicitante *', _cpf),
         _Campo('Telefone *', _telefone),
         if (!templateLeve) ...[
-          _Campo('Data de Início *', _dataInicio, readOnly: true, onTap: () => _pickData(_dataInicio, true)),
-          _Campo('Data de Término *', _dataTermino, readOnly: true, onTap: () => _pickData(_dataTermino, true)),
+          _Campo(
+            'Data de Início *',
+            _dataInicio,
+            readOnly: true,
+            onTap: () => _pickData(_dataInicio, true),
+          ),
+          _Campo(
+            'Data de Término *',
+            _dataTermino,
+            readOnly: true,
+            onTap: () => _pickData(_dataTermino, true),
+          ),
         ],
         _Campo('Título', _titulo),
         _Campo('Descrição *', _descricao, minLines: 4),
@@ -1132,7 +1346,10 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
           _Campo('Empresa - Responsável', _empresaResponsavel),
           _Campo('Empresa - RG', _empresaRg),
           const SizedBox(height: 8),
-          const Text('Pessoas liberadas', style: TextStyle(fontWeight: FontWeight.bold)),
+          const Text(
+            'Pessoas liberadas',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           ..._pessoas.asMap().entries.map((e) {
             final i = e.key;
             final p = e.value;
@@ -1143,12 +1360,16 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
                   children: [
                     Row(
                       children: [
-                        Text('Pessoa ${i + 1}', style: const TextStyle(color: Colors.grey)),
+                        Text(
+                          'Pessoa ${i + 1}',
+                          style: const TextStyle(color: Colors.grey),
+                        ),
                         const Spacer(),
                         if (_pessoas.length > 1)
                           IconButton(
                             icon: const Icon(Icons.close, color: Colors.red),
-                            onPressed: () => setState(() => _pessoas.removeAt(i)),
+                            onPressed: () =>
+                                setState(() => _pessoas.removeAt(i)),
                           ),
                       ],
                     ),
@@ -1175,10 +1396,16 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
           height: 52,
           child: ElevatedButton(
             onPressed: _enviando ? null : _enviar,
-            style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).primaryColor, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).primaryColor,
+              foregroundColor: Colors.white,
+            ),
             child: _enviando
                 ? const CircularProgressIndicator(color: Colors.white)
-                : const Text('Enviar pedido', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                : const Text(
+                    'Enviar pedido',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
           ),
         ),
       ],
@@ -1193,7 +1420,14 @@ class PessoaRow {
   final cargoCtrl = TextEditingController();
   final veiculoCtrl = TextEditingController();
   final placaCtrl = TextEditingController();
-  List<String> get values => [cpfCtrl.text, rgCtrl.text, nomeCtrl.text, cargoCtrl.text, veiculoCtrl.text, placaCtrl.text];
+  List<String> get values => [
+    cpfCtrl.text,
+    rgCtrl.text,
+    nomeCtrl.text,
+    cargoCtrl.text,
+    veiculoCtrl.text,
+    placaCtrl.text,
+  ];
 }
 
 class _Campo extends StatelessWidget {
@@ -1202,23 +1436,29 @@ class _Campo extends StatelessWidget {
   final bool readOnly;
   final VoidCallback? onTap;
   final int minLines;
-  const _Campo(this.label, this.controller, {this.readOnly = false, this.onTap, this.minLines = 1});
+  const _Campo(
+    this.label,
+    this.controller, {
+    this.readOnly = false,
+    this.onTap,
+    this.minLines = 1,
+  });
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: TextField(
-          controller: controller,
-          readOnly: readOnly,
-          minLines: minLines,
-          maxLines: minLines == 1 ? 1 : null,
-          onTap: onTap,
-          decoration: InputDecoration(
-            labelText: label,
-            border: const OutlineInputBorder(),
-            focusedBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: Theme.of(context).primaryColor),
-            ),
-          ),
+    padding: const EdgeInsets.only(bottom: 10),
+    child: TextField(
+      controller: controller,
+      readOnly: readOnly,
+      minLines: minLines,
+      maxLines: minLines == 1 ? 1 : null,
+      onTap: onTap,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+        focusedBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: Theme.of(context).primaryColor),
         ),
-      );
+      ),
+    ),
+  );
 }

@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'dart:convert';
+
+import 'package:flutter/material.dart';
 import 'package:malltech_flutter/core/api.dart';
 import 'package:malltech_flutter/core/session.dart';
 
@@ -27,6 +28,13 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_lembrar) {
       _pass.text = Session.ultimaSenha();
     }
+  }
+
+  @override
+  void dispose() {
+    _user.dispose();
+    _pass.dispose();
+    super.dispose();
   }
 
   Future<void> _submit() async {
@@ -58,10 +66,11 @@ class _LoginScreenState extends State<LoginScreen> {
       try {
         final raw = await Api.getBackend('/api/auth/user');
         decoded = _decodeUser(raw);
-        debugPrint('LOGIN: usuario decodificado nome="${decoded.nome}" login="${decoded.login}"');
+        debugPrint(
+          'LOGIN: usuario decodificado nome="${decoded.nome}" login="${decoded.login}"',
+        );
       } catch (e) {
         debugPrint('LOGIN: falha ao buscar usuario (nao fatal): $e');
-        // Mesmo se falhar a busca do usuário, entra com dados mínimos.
         decoded = Usuario(
           id: 0,
           lojaId: 0,
@@ -75,7 +84,9 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
       Session.save(token, decoded);
-      debugPrint('LOGIN: Session.save ok -> token=${Session.token.value != null} usuario=${Session.usuario.value != null}');
+      debugPrint(
+        'LOGIN: Session.save ok -> token=${Session.token.value != null} usuario=${Session.usuario.value != null}',
+      );
       Session.salvarUltimoLogin(usuario);
       try {
         final ok = await Api.portalLogin(usuario, senha);
@@ -116,174 +127,177 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final statusText = _error ?? _status;
+
     return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset(
-                'assets/logo_malltech.png',
-                width: 200,
-                fit: BoxFit.contain,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Acesso ao Malltech',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Informe suas credenciais para continuar',
-                style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontSize: 14),
-              ),
-              const SizedBox(height: 28),
-              TextField(
-                controller: _user,
-                style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 16),
-                decoration: InputDecoration(
-                  labelText: 'Usuário',
-                  labelStyle: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.55),
                   ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: Theme.of(context).primaryColor),
-                  ),
-                ),
-                enabled: !_loading,
-                onSubmitted: (_) => _submit(),
-              ),
-              const SizedBox(height: 15),
-              TextField(
-                controller: _pass,
-                obscureText: _obscure,
-                style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 16),
-                decoration: InputDecoration(
-                  labelText: 'Senha',
-                  labelStyle: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: Theme.of(context).primaryColor),
-                  ),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscure ? Icons.visibility : Icons.visibility_off,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
                     ),
-                    onPressed: () => setState(() => _obscure = !_obscure),
-                  ),
+                  ],
                 ),
-                enabled: !_loading,
-                onSubmitted: (_) => _submit(),
-              ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: _loading
-                      ? null
-                      : () => ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Entre em contato com a administração do shopping',
-                              ),
-                            ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      'assets/logo_malltech.png',
+                      width: 180,
+                      fit: BoxFit.contain,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Acesso ao Malltech',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Informe suas credenciais para continuar',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    TextField(
+                      controller: _user,
+                      enabled: !_loading,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.username],
+                      decoration: const InputDecoration(
+                        labelText: 'Usuário',
+                        prefixIcon: Icon(Icons.person_outline_rounded),
+                      ),
+                      onSubmitted: (_) => _submit(),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _pass,
+                      enabled: !_loading,
+                      obscureText: _obscure,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.password],
+                      decoration: InputDecoration(
+                        labelText: 'Senha',
+                        prefixIcon: const Icon(Icons.lock_outline_rounded),
+                        suffixIcon: IconButton(
+                          tooltip: _obscure ? 'Mostrar senha' : 'Ocultar senha',
+                          icon: Icon(
+                            _obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            color: scheme.onSurfaceVariant,
                           ),
-                  child: Text(
-                    'Esqueci minha senha.',
-                    style: TextStyle(
-                      color: Theme.of(context).primaryColor,
-                      fontWeight: FontWeight.w600,
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                        ),
+                      ),
+                      onSubmitted: (_) => _submit(),
                     ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Checkbox(
-                    value: _lembrar,
-                    onChanged: _loading
-                        ? null
-                        : (v) => setState(() => _lembrar = v ?? false),
-                    activeColor: Theme.of(context).primaryColor,
-                  ),
-                  Text(
-                    'Lembrar senha',
-                    style: TextStyle(
-                        color:
-                            Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w500),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _error ?? _status,
-                style: TextStyle(
-                  color: _error != null ? Colors.red : Colors.grey,
-                  fontWeight:
-                      _error != null ? FontWeight.w500 : FontWeight.normal,
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _loading ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).primaryColor,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: _loading
-                      ? const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text('Carregando'),
-                            SizedBox(width: 10),
-                            SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _loading
+                            ? null
+                            : () => ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Entre em contato com a administração do shopping',
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
-                        )
-                      : const Text(
-                          'Entrar',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                        child: const Text('Esqueci minha senha.'),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Checkbox(
+                          value: _lembrar,
+                          onChanged: _loading
+                              ? null
+                              : (v) => setState(() => _lembrar = v ?? false),
+                        ),
+                        Text(
+                          'Lembrar senha',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      child: statusText.isEmpty
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              key: ValueKey(statusText),
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Text(
+                                statusText,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: _error != null
+                                      ? scheme.error
+                                      : scheme.onSurfaceVariant,
+                                  fontWeight: _error != null
+                                      ? FontWeight.w600
+                                      : FontWeight.normal,
+                                ),
+                              ),
+                            ),
+                    ),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: _loading ? null : _submit,
+                        child: _loading
+                            ? const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                  SizedBox(width: 10),
+                                  Text('Carregando...'),
+                                ],
+                              )
+                            : const Text(
+                                'Entrar',
+                                style: TextStyle(fontSize: 16),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                 ),
               ),
-              const SizedBox(height: 24),
-            ],
+            ),
           ),
         ),
       ),
