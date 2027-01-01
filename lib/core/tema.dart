@@ -28,12 +28,12 @@ class TemaApp extends ChangeNotifier {
     );
     final scheme = _escuro
         ? baseScheme.copyWith(
-            surface: const Color(0xFF0F1115),
+            surface: Colors.black,
             surfaceContainerLowest: Colors.black,
-            surfaceContainerLow: const Color(0xFF0F1115),
-            surfaceContainer: const Color(0xFF15181E),
-            surfaceContainerHigh: const Color(0xFF1B1F26),
-            surfaceContainerHighest: const Color(0xFF222731),
+            surfaceContainerLow: const Color(0xFF080808),
+            surfaceContainer: const Color(0xFF0D0D0D),
+            surfaceContainerHigh: const Color(0xFF121212),
+            surfaceContainerHighest: const Color(0xFF181818),
             surfaceTint: Colors.transparent,
             outlineVariant: const Color(0xFF2A2D36),
           )
@@ -48,7 +48,7 @@ class TemaApp extends ChangeNotifier {
             outlineVariant: const Color(0xFFE2E5EC),
           );
     final fundo = _escuro ? Colors.black : Colors.white;
-    final campo = _escuro ? const Color(0xFF14171D) : Colors.white;
+    final campo = _escuro ? const Color(0xFF0A0A0A) : Colors.white;
     final borda = _escuro ? const Color(0xFF2A2D36) : const Color(0xFFE2E5EC);
 
     return ThemeData(

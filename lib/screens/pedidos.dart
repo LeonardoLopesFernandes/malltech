@@ -336,6 +336,16 @@ class _PedidoCardItem extends StatefulWidget {
 
 class _PedidoCardItemState extends State<_PedidoCardItem> {
   bool _expanded = false;
+  Future<DetalhePedido>? _detalheFuture;
+
+  void _toggleExpand() {
+    setState(() {
+      _expanded = !_expanded;
+      if (_expanded) {
+        _detalheFuture ??= PedidoRepo.detalhe(widget.card.id);
+      }
+    });
+  }
 
   Future<void> _cancelar(BuildContext context) async {
     final ctrl = TextEditingController();
@@ -460,6 +470,90 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
               _detalhe('Subtipo', c.subtipo ?? ''),
               _detalhe('Execução', formatarData(c.dataExecutar)),
               _detalhe('Status', c.status),
+              if (_detalheFuture != null)
+                FutureBuilder<DetalhePedido>(
+                  future: _detalheFuture,
+                  builder: (context, snap) {
+                    if (snap.connectionState != ConnectionState.done) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Carregando pessoas...',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                    final pessoas = snap.data?.pessoas ?? const [];
+                    if (pessoas.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Divider(color: scheme.outlineVariant),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Pessoas liberadas',
+                            style: TextStyle(
+                              color: scheme.onSurface,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          for (final p in pessoas)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.person_outline_rounded,
+                                    size: 16,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      p.nome.isNotEmpty ? p.nome : p.cpf,
+                                      style: TextStyle(
+                                        color: scheme.onSurface,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  if (p.cargo.isNotEmpty)
+                                    Text(
+                                      p.cargo,
+                                      style: TextStyle(
+                                        color: scheme.onSurfaceVariant,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerRight,
@@ -492,7 +586,7 @@ class _PedidoCardItemState extends State<_PedidoCardItem> {
                   tooltip: 'Cancelar pedido',
                 ),
                 InkWell(
-                  onTap: () => setState(() => _expanded = !_expanded),
+                  onTap: _toggleExpand,
                   borderRadius: BorderRadius.circular(20),
                   child: Container(
                     width: 36,
@@ -1403,11 +1497,25 @@ class _NovoPedidoScreenState extends State<NovoPedidoScreen> {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          'Pessoa ${i + 1}',
-                          style: const TextStyle(color: Colors.grey),
+                        Expanded(
+                          child: ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: p.nomeCtrl,
+                            builder: (context, value, _) {
+                              final nome = value.text.trim();
+                              return Text(
+                                nome.isEmpty ? 'Pessoa ${i + 1}' : nome,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              );
+                            },
+                          ),
                         ),
-                        const Spacer(),
                         if (_pessoas.length > 1)
                           IconButton(
                             icon: const Icon(Icons.close, color: Colors.red),
